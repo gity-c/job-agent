@@ -140,6 +140,14 @@ alter table public.events       enable row level security;
 alter table public.usage_ledger enable row level security;
 alter table public.scan_runs    enable row level security;
 
+-- הרשאות בסיס מפורשות (לא תלויות בהגדרת "Grant API access" של הפרויקט)
+grant usage on schema public to authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select on all tables in schema public to authenticated;
+grant usage on all sequences in schema public to authenticated;
+grant insert on public.events to authenticated;
+
 -- משתמש לא מחובר לא נוגע בכלום
 revoke all on all tables in schema public from anon;
 
