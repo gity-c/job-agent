@@ -70,6 +70,11 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
     <p id="loginMsg" class="hint" hidden></p>
   </section>
 
+  <div id="cvRoles" class="hint" hidden style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px">
+    <span id="cvRolesTxt"></span>
+    <button class="go" id="cvRolesOk" type="button">מתאים</button>
+    <button id="cvRolesEdit" type="button">לשנות</button>
+  </div>
   <div id="list"></div>
   <p class="empty" id="empty" hidden></p>
 
@@ -81,7 +86,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
       <label>טלפון<input name="phone" dir="ltr"></label>
       <label>עיר מגורים<input name="city"></label>
     </div>
-    <fieldset id="rolePick"><legend>תפקידים מבוקשים <span class="meta" id="roleCount"></span></legend><div id="roleCats" class="meta">טוען תפקידים…</div></fieldset>
+    <fieldset id="rolePick"><legend>תפקידים מבוקשים <span class="meta" id="roleCount"></span></legend><p class="meta" style="margin:0 0 6px;font-size:14px">אפשר לדלג: אם העלית קורות חיים, הסוכן יציע תפקידים מתאימים ותוכלי לאשר או לשנות.</p><div id="roleCats" class="meta">טוען תפקידים…</div></fieldset>
     <label>תפקיד אחר שלא מופיע ברשימה (לא חובה, מופרד בפסיק)<input name="roles_other" placeholder="למשל: רכזת אירועים"></label>
     <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
     <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>

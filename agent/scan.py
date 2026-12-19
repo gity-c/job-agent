@@ -162,6 +162,33 @@ def profile_roles(p, roles_by_id):
     return out
 
 
+SUGGEST_SYSTEM = """You read a job seeker's CV (Israel) and pick the 2-5 roles from the given list that she is most likely
+to be hired for now, based on her experience and education. Prefer roles from the list; only if nothing fits, propose one
+short Hebrew job title in "other". Return ONLY JSON in a ```json block: {"role_ids": [int], "other": str|null}"""
+
+
+def suggest_roles(db, profile, roles_by_id, ledger):
+    """לפרופיל בלי תפקידים: מציע תפקידים לפי קורות החיים, שומר עם roles_source='cv' (ממתין לאישור בלוח)."""
+    catalog = [{"id": r["id"], "label": r["label"], "category": r.get("category")} for r in roles_by_id.values()]
+    msg = "רשימת התפקידים:\n" + json.dumps(catalog, ensure_ascii=False) + "\n\nקורות החיים:\n" + (profile.get("cv_text") or "")[:6000]
+    text, usage = claude([{"role": "user", "content": msg}], MATCH_MODEL, SUGGEST_SYSTEM, max_tokens=500)
+    ledger.append({"user_id": profile["id"], "kind": "suggest", "model": MATCH_MODEL, **usage, "cost_usd": cost(MATCH_MODEL, usage)})
+    m = re.search(r"\{.*\}", text, re.S)
+    try:
+        data = json.loads(m.group(0)) if m else {}
+    except json.JSONDecodeError:
+        data = {}
+    ids = [i for i in (data.get("role_ids") or []) if isinstance(i, int) and i in roles_by_id][:5]
+    other = (data.get("other") or "").strip() or None
+    if not ids and not other:
+        return False
+    labels = [roles_by_id[i]["label"] for i in ids] + ([other] if other else [])
+    db.update("profiles", {"role_ids": ids, "roles_other": other, "roles": labels, "roles_source": "cv"}, id=f"eq.{profile['id']}")
+    profile.update(role_ids=ids, roles_other=other, roles=labels, roles_source="cv")
+    print(f"  הוצעו תפקידים לפי קורות החיים ל-{profile.get('full_name') or profile['id']}: {', '.join(labels)}")
+    return True
+
+
 def build_queries(profiles, roles_by_id=None):
     """תפקיד × אזור, מאוחד בין כל המשתמשות. מחזיר {query: {"users": set, "terms": [...]}}."""
     roles_by_id = roles_by_id or {}
@@ -309,7 +336,13 @@ def main():
     ledger = []
     try:
         profiles = db.select("profiles", select="*", active="eq.true")
-        roles_by_id = {r["id"]: r for r in db.select("roles", select="id,label,search_terms", active="eq.true")}
+        roles_by_id = {r["id"]: r for r in db.select("roles", select="id,category,label,search_terms", active="eq.true")}
+        for p in profiles:
+            if not profile_roles(p, roles_by_id) and (p.get("cv_text") or "").strip():
+                try:
+                    suggest_roles(db, p, roles_by_id, ledger)
+                except Exception as e:
+                    print(f"  ! הצעת תפקידים נכשלה: {e}")
         profiles = [p for p in profiles if profile_roles(p, roles_by_id)]
         queries = build_queries(profiles, roles_by_id)
         stats["queries"] = len(queries)

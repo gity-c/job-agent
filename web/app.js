@@ -109,6 +109,7 @@
     $('tabs').innerHTML = TABS.map(([k, n, s]) => `<button data-t="${k}" aria-pressed="${k === tab}"><b>${s ? rows.filter((r) => s.includes(r.status)).length : '·'}</b>${n}</button>`).join('');
     const def = TABS.find((t) => t[0] === tab);
     $('profile').hidden = tab !== 'profile';
+    if (profileData) { const show = tab !== 'profile' && profileData.roles_source === 'cv' && (profileData.roles || []).length; $('cvRoles').style.display = show ? 'flex' : 'none'; }
     if (tab === 'profile') { $('list').innerHTML = ''; $('empty').hidden = true; return; }
     const show = rows.filter((r) => def[2].includes(r.status)).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     $('list').innerHTML = show.map(card).join('');
@@ -143,6 +144,19 @@
 
   // ---------- פרופיל ----------
   const LISTS = ['areas', 'exclude_companies'];
+  let profileData = null;
+  function drawCvBanner() {
+    const d = profileData, show = d && d.roles_source === 'cv' && (d.roles || []).length;
+    $('cvRoles').hidden = !show;
+    $('cvRoles').style.display = show ? 'flex' : 'none';
+    if (show) $('cvRolesTxt').innerHTML = '<b>לפי קורות החיים שלך אנחנו מחפשים:</b> ' + esc(d.roles.join(', ')) + '. מתאים לך?';
+  }
+  $('cvRolesOk').onclick = async () => {
+    const { error } = await sb.from('profiles').update({ roles_source: 'user' }).eq('id', user.id);
+    if (error) return toast('השמירה נכשלה');
+    profileData.roles_source = 'user'; drawCvBanner(); toast('מעולה, ממשיכים לחפש לפי התפקידים האלה.');
+  };
+  $('cvRolesEdit').onclick = () => { tab = 'profile'; draw(); $('rolePick').scrollIntoView({ behavior: 'smooth' }); };
   let ROLES = [];
   async function loadRoles(selected) {
     const { data, error } = await sb.from('roles').select('id,category,label').order('sort');
@@ -169,12 +183,14 @@
       f[k].value = LISTS.includes(k) ? (data[k] || []).join(', ') : data[k] || '';
     });
     const ids = data.role_ids || [];
+    profileData = data;
+    drawCvBanner();
     // פרופיל ישן שהוקלד כטקסט חופשי עובר לשדה "אחר"
     f.roles_other.value = data.roles_other || (!ids.length && (data.roles || []).length ? data.roles.join(', ') : '');
     loadRoles(ids);
     $('who').textContent = data.full_name ? 'שלום ' + data.full_name : user.email;
     showCv(data);
-    if (!(data.role_ids || []).length && !data.roles_other && !(data.roles || []).length) { tab = 'profile'; toast('כדי להתחיל, לבחור תפקידים ואזורים ולשמור.'); }
+    if (!(data.role_ids || []).length && !data.roles_other && !(data.roles || []).length && !data.cv_text) { tab = 'profile'; toast('כדי להתחיל, להעלות קורות חיים או לבחור תפקידים, ולשמור.'); }
   }
   // ---------- קובץ קורות חיים ----------
   const PDFJS = new URL('vendor/', location.href).href;  // pdf.js 4.10.38, נכלל ב-repo
@@ -235,9 +251,12 @@
     v.roles_other = f.roles_other.value.trim() || null;
     const other = (v.roles_other || '').split(/[,،]/).map((x) => x.trim()).filter(Boolean);
     v.roles = [...ROLES.filter((r) => v.role_ids.includes(r.id)).map((r) => r.label), ...other];
-    if (!v.roles.length) return toast('צריך לבחור לפחות תפקיד אחד, או לכתוב תפקיד אחר.');
+    if (!v.roles.length && !v.cv_text) return toast('צריך לבחור תפקיד, או להעלות קורות חיים ואז הסוכן יציע תפקידים.');
+    v.roles_source = 'user';
     const { error } = await sb.from('profiles').update(v).eq('id', user.id);
-    toast(error ? 'השמירה נכשלה: ' + error.message : 'הפרופיל נשמר. הסוכן ישתמש בו בסריקה הבאה.');
+    if (error) return toast('השמירה נכשלה: ' + error.message);
+    profileData = Object.assign(profileData || {}, v); drawCvBanner();
+    toast(v.roles.length ? 'הפרופיל נשמר. הסוכן ישתמש בו בסריקה הבאה.' : 'נשמר. בסריקה הבאה הסוכן יציע תפקידים לפי קורות החיים שלך, ותוכלי לאשר או לשנות.');
   };
 
   // ---------- התחלה ----------

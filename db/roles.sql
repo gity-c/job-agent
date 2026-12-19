@@ -87,3 +87,8 @@ insert into public.roles (category, label, search_terms, sort) values
 ('הנדסה ואדריכלות', 'הנדסאית בניין', '{"הנדסאית בניין","הנדסאי/ת בניין"}', 111),
 ('הנדסה ואדריכלות', 'מתאמת תכנון', '{"מתאמת תכנון","תיאום תכנון"}', 112)
 on conflict (label) do nothing;
+
+-- מקור התפקידים: המשתמשת בחרה, או שהסוכן הציע לפי קורות החיים (ממתין לאישור בלוח)
+alter table public.profiles
+  add column if not exists roles_source text not null default 'user' check (roles_source in ('user','cv'));
+grant update (roles_source) on public.profiles to authenticated;
