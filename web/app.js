@@ -27,6 +27,8 @@
     clearTimeout(timer); timer = setTimeout(() => (t.hidden = true), 5000);
   }
   const day = (t) => (t ? new Date(t).toLocaleDateString('he-IL') : '');
+  // נכנסה למאגר ב-48 השעות האחרונות
+  const fresh = (j) => j.first_seen && Date.now() - new Date(j.first_seen) < 1728e5;
 
   // ---------- כניסה ----------
   $('sendLink').onclick = async () => {
@@ -92,7 +94,7 @@
     return `<article data-id="${r.job_id}">
       <div class="top"><div><h2>${esc(j.title)}</h2>
         <p class="meta">${esc([j.company, j.city, HY[j.hybrid]].filter(Boolean).join(' · '))}</p>
-        <p class="meta" style="font-size:14px">נכנסה למאגר: ${esc(day(j.first_seen))}${j.posted ? ' · פורסמה: ' + esc(j.posted) : ''}</p></div>
+        <p class="added">${fresh(j) ? '<b>חדשה בשוק</b> · ' : ''}נכנסה למאגר: ${esc(day(j.first_seen))}${j.posted ? ' · פורסמה: ' + esc(j.posted) : ''}</p></div>
         ${LV[r.level] ? `<span class="lvl ${r.level}">${LV[r.level]}${r.score != null ? ' · ' + r.score : ''}</span>` : ''}</div>
       ${j.status === 'closed' ? '<p class="warn">נראה שהמשרה ירדה מהאוויר.</p>' : ''}
       ${r.why ? `<p><b>למה כן:</b> ${esc(r.why)}</p>` : ''}${r.gaps ? `<p><b>לשים לב:</b> ${esc(r.gaps)}</p>` : ''}
@@ -106,18 +108,24 @@
   }
 
   function draw() {
-    $('tabs').innerHTML = TABS.map(([k, n, s]) => `<button data-t="${k}" aria-pressed="${k === tab}"><b>${s ? rows.filter((r) => s.includes(r.status)).length : '·'}</b>${n}</button>`).join('');
+    $('tabs').innerHTML = TABS.map(([k, n, s]) => `<button data-t="${k}" aria-pressed="${k === tab}"><b>${s ? rows.filter((r) => s.includes(r.status)).length : '&nbsp;'}</b>${n}</button>`).join('');
     const def = TABS.find((t) => t[0] === tab);
     $('profile').hidden = tab !== 'profile';
     if (profileData) { const show = tab !== 'profile' && profileData.roles_source === 'cv' && (profileData.roles || []).length; $('cvRoles').style.display = show ? 'flex' : 'none'; }
+    $('bar').hidden = tab === 'profile';
     if (tab === 'profile') { $('list').innerHTML = ''; $('empty').hidden = true; return; }
-    const show = rows.filter((r) => def[2].includes(r.status)).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    const q = $('q').value.trim().toLowerCase(), pl = $('place').value, byDate = $('sort').value === 'date';
+    const inTab = rows.filter((r) => def[2].includes(r.status));
+    const show = inTab
+      .filter((r) => { const j = r.jobs || {}; return (!q || [j.title, j.company, j.city].join(' ').toLowerCase().includes(q)) && (!pl || j.hybrid === 'yes'); })
+      .sort((a, b) => (byDate ? String((b.jobs || {}).first_seen || '').localeCompare(String((a.jobs || {}).first_seen || '')) : 0) || (b.score ?? 0) - (a.score ?? 0));
     $('list').innerHTML = show.map(card).join('');
     $('empty').hidden = show.length > 0;
-    $('empty').textContent = rows.length ? 'אין כאן משרות כרגע.' : 'עדיין אין משרות. הסוכן סורק כמה פעמים ביום, אחרי שהפרופיל מולא.';
+    $('empty').textContent = inTab.length ? 'אין כאן משרות שמתאימות לסינון.' : rows.length ? 'אין כאן משרות כרגע.' : 'עדיין אין משרות. הסוכן סורק כמה פעמים ביום, אחרי שהפרופיל מולא.';
   }
 
   $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; draw(); } };
+  $('q').oninput = draw; $('place').onchange = draw; $('sort').onchange = draw;
   $('list').addEventListener('click', async (e) => {
     const art = e.target.closest('article'); if (!art) return;
     const id = Number(art.dataset.id);

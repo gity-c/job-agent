@@ -4,53 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>לוח המשרות שלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
-:root{--bg:#fff;--ink:#10182e;--mute:#505a75;--line:#d3d8e6;--card:#fff;--band:#0b1f4b;--hot:#c90d54;--warn:#fff1d6;--soft:#f3f5fa}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
-h1,h2,p{margin:0}
-button,input,select,textarea{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;min-height:42px;padding:8px 12px}
+:root{color-scheme:dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#10182e,#eef1fa);--mute:light-dark(#505a75,#aab4d0);--line:light-dark(#d3d8e6,#2b3862);--card:light-dark(#fff,#0f1a3a);--band:#0b1f4b;--hot:light-dark(#c90d54,#ff6b9e);--warn:light-dark(#fff1d6,#3b2c0c);--soft:light-dark(#f3f5fa,#16234a);--pick:light-dark(#fde7ef,#3a1029)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px}
 button{cursor:pointer}
-button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:bold}
+button.go{background:#c90d54;border-color:#c90d54;color:#fff;font-weight:500}
+button:disabled{opacity:.6;cursor:default}
 textarea{width:100%;min-height:90px}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.wrap{max-width:1000px;margin:auto;padding-inline:16px}
+.wrap{max-width:1100px;margin:auto;padding-inline:16px}
 [hidden]{display:none!important}
-header{background:var(--band);color:#fff;padding-top:24px}
-header h1{font-size:30px}
-header .sub{color:#c9d3ee;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-header .sub button{background:transparent;color:#fff;border-color:#6d7fb5;min-height:34px;padding:4px 10px}
-#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
-#tabs button{background:transparent;border:0;border-radius:8px 8px 0 0;color:#fff;padding:8px 14px;text-align:start}
-#tabs b{display:block;font-size:24px;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--band);color:#fff;padding-top:28px}
+header h1{font-size:clamp(32px,5vw,44px);line-height:1.05;font-weight:700}
+header .sub{color:#c9d3ee;margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header .sub button{background:transparent;color:#fff;border-color:#6d7fb5;min-height:36px;padding:4px 12px}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px}
+#tabs button{background:transparent;border:0;border-radius:8px 8px 0 0;color:#fff;padding:10px 16px;text-align:start}
+#tabs b{display:block;font-size:28px;line-height:1.1}
 #tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
-main{padding-block:18px 60px}
-#list{display:grid;gap:14px}
-article{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:9px}
-article h2{font-size:20px}
-.top{display:flex;gap:10px 16px;justify-content:space-between;flex-wrap:wrap;align-items:start}
+
+main{padding-bottom:60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding-block:18px}
+.bar input{flex:1 1 220px}
+#list{display:grid;gap:14px;padding-top:18px}
+.bar:not([hidden])+#cvRoles,.bar:not([hidden])~#list{padding-top:0}
+article{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:18px;display:grid;gap:10px}
+article h2{font-size:21px;line-height:1.25;font-weight:700}
+.top{display:flex;gap:8px 16px;justify-content:space-between;flex-wrap:wrap;align-items:start}.top>div{flex:1 1 260px}
 .meta{color:var(--mute)}
-.lvl{font-weight:bold;font-size:14px;border:2px solid currentColor;border-radius:6px;padding:2px 10px;white-space:nowrap}
-.lvl.high{color:var(--hot)}.lvl.low{color:var(--mute);border-style:dashed}
-.src,.act{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.added{font-size:14px;color:var(--mute)}.added b{color:var(--hot)}
+.lvl{font-weight:700;font-size:15px;border:2px solid currentColor;border-radius:6px;padding:2px 10px;white-space:nowrap}
+.lvl.high{color:var(--hot)}.lvl.medium{color:var(--ink)}.lvl.low{color:var(--mute);border-style:dashed}
+.src,.act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.src a{padding-block:6px}
 .note{display:flex;gap:8px;flex-wrap:wrap}.note input{flex:1 1 240px}
 .hint{background:var(--soft);border-radius:6px;padding:8px 12px;font-size:14px}
 .warn{background:var(--warn);border-radius:6px;padding:8px 12px}
-details summary{cursor:pointer;color:var(--mute)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;text-decoration:underline;color:var(--mute)}
 ul{margin:6px 0 0;padding-inline-start:20px}
-.empty{color:var(--mute);padding:30px 0}
+.empty{color:var(--mute);padding:40px 0}
+#cvRoles{margin-top:18px;margin-bottom:4px}
+
 #login{max-width:420px;margin:60px auto;display:grid;gap:12px}
-#profile{display:grid;gap:12px;max-width:720px}
+#login h2,#profile h2{font-size:24px;font-weight:700}
+#profile{display:grid;gap:14px;max-width:760px;padding-top:22px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink);font-size:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-#rolePick{border:1px solid var(--line);border-radius:10px;padding:10px 14px}#rolePick legend{padding:0 6px;font-weight:bold}
+#rolePick{border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:var(--card)}#rolePick legend{padding:0 6px;font-weight:700}
 #rolePick details{border-bottom:1px solid var(--line);padding:6px 0}#rolePick details:last-child{border-bottom:0}
-#rolePick summary{color:var(--ink);font-weight:bold;cursor:pointer}
+#rolePick summary{color:var(--ink);font-weight:500;text-decoration:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.chips label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:15px;color:var(--ink)}
-.chips input{min-height:0;width:16px;height:16px;accent-color:var(--hot)}
-.chips label:has(input:checked){background:#fde7ef;border-color:var(--hot)}
-#toast{position:fixed;inset-inline:16px;bottom:16px;margin:auto;max-width:440px;background:var(--band);color:#fff;border-radius:8px;padding:10px 16px}
+.chips label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:15px;color:var(--ink);min-height:40px}
+.chips input{min-height:0;width:18px;height:18px;accent-color:#c90d54}
+.chips label:has(input:checked){background:var(--pick);border-color:var(--hot)}
+#toast{position:fixed;inset-inline:16px;bottom:16px;margin:auto;max-width:460px;background:#0b1f4b;color:#fff;border:1px solid #6d7fb5;border-radius:8px;padding:10px 16px}
 </style>
 </head>
 <body>
@@ -70,7 +83,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
     <p id="loginMsg" class="hint" hidden></p>
   </section>
 
-  <div id="cvRoles" class="hint" hidden style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px">
+  <div class="bar" id="bar" hidden>
+    <input id="q" type="search" placeholder="חיפוש לפי חברה, תפקיד או עיר" aria-label="חיפוש">
+    <select id="place" aria-label="מיקום"><option value="">כל המיקומים</option><option value="hyb">היברידי</option></select>
+    <select id="sort" aria-label="מיון"><option value="fit">לפי התאמה</option><option value="date">החדשות קודם</option></select>
+  </div>
+  <div id="cvRoles" class="hint" hidden style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">
     <span id="cvRolesTxt"></span>
     <button class="go" id="cvRolesOk" type="button">מתאים</button>
     <button id="cvRolesEdit" type="button">לשנות</button>
