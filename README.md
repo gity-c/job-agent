@@ -11,6 +11,8 @@ GitHub Actions (5×ביום, לא בשבת) → agent/scan.py + Claude API → S
 | תיקייה | מה יש בה |
 |---|---|
 | `db/schema.sql` | הטבלאות, RLS והרשאות. מריצים פעם אחת ב-Supabase |
+| `db/ingest.sql` | פונקציית קליטת סריקה ידנית |
+| `db/roles.sql` | רשימת התפקידים המובנית ומונחי החיפוש שלהם |
 | `agent/` | סוכן הסריקה וההתאמה (Python) |
 | `web/` | לוח המשתמשת: אתר סטטי, מתפרסם ב-GitHub Pages |
 | `extension/` | תוסף Chrome להגשה |

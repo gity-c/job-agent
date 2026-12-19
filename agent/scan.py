@@ -119,9 +119,11 @@ Return ONLY a JSON array in a ```json block. Each item:
 Return [] if nothing relevant was found."""
 
 
-def search_jobs(query):
+def search_jobs(query, terms=None):
     msg = (f"מצאי משרות פתוחות בישראל עבור החיפוש: \"{query}\".\n"
-           "חפשי בכמה אתרים (למשל לוחות דרושים, חברות השמה ואתרי מעסיקים) והחזירי עד 15 משרות שונות.")
+           + (f"ניסוחים נוספים שבהם התפקיד מופיע במודעות: {', '.join(terms)}.\n" if terms else
+              "אם בשם התפקיד יש שגיאת כתיב או ניסוח לא מקובל, תקני אותו לניסוח המקובל במודעות לפני החיפוש.\n")
+           + "חפשי בכמה אתרים (למשל לוחות דרושים, חברות השמה ואתרי מעסיקים) והחזירי עד 15 משרות שונות.")
     tools = [{"type": WEB_SEARCH_TOOL, "name": "web_search", "max_uses": MAX_SEARCHES_PER_QUERY,
               "user_location": {"type": "approximate", "country": "IL", "timezone": "Asia/Jerusalem"}}]
     text, usage = claude([{"role": "user", "content": msg}], SEARCH_MODEL, SEARCH_SYSTEM, tools=tools, max_tokens=6000)
@@ -150,16 +152,27 @@ def content_hash(j):
     return hashlib.sha1(f"{norm(j['title'])}|{norm(j.get('company'))}|{norm(j.get('city'))}".encode()).hexdigest()
 
 
-def build_queries(profiles):
-    """תפקיד × אזור לכל פרופיל, מאוחד ובלי כפילויות. מחזיר {query: [user_ids]}."""
+def profile_roles(p, roles_by_id):
+    """[(label, terms)] לפרופיל: תפקידים מהרשימה, ואז "אחר", ואם אין – השדה הישן roles."""
+    out = [(roles_by_id[i]["label"], roles_by_id[i].get("search_terms") or []) for i in (p.get("role_ids") or []) if i in roles_by_id]
+    other = [x.strip() for x in re.split(r"[,،]", p.get("roles_other") or "") if x.strip()]
+    out += [(o, []) for o in other]
+    if not out:
+        out = [(r.strip(), []) for r in (p.get("roles") or []) if r.strip()]
+    return out
+
+
+def build_queries(profiles, roles_by_id=None):
+    """תפקיד × אזור, מאוחד בין כל המשתמשות. מחזיר {query: {"users": set, "terms": [...]}}."""
+    roles_by_id = roles_by_id or {}
     q = {}
     for p in profiles:
         areas = p.get("areas") or ["ישראל"]
-        for role in p.get("roles") or []:
+        for label, terms in profile_roles(p, roles_by_id):
             for area in areas:
-                key = f"{role.strip()} {area.strip()}".strip()
-                if key:
-                    q.setdefault(key, set()).add(p["id"])
+                key = f"{label} {area.strip()}".strip()
+                e = q.setdefault(key, {"users": set(), "terms": list(terms)})
+                e["users"].add(p["id"])
     return dict(list(q.items())[:MAX_QUERIES])
 
 
@@ -204,7 +217,7 @@ Return ONLY a JSON array in a ```json block, one item per job:
 
 
 def match_jobs(profile, jobs):
-    prof = {"roles": profile.get("roles"), "areas": profile.get("areas"), "requirements": profile.get("must_have"),
+    prof = {"roles": profile.get("roles") or [x.strip() for x in re.split(r"[,،]", profile.get("roles_other") or "") if x.strip()], "areas": profile.get("areas"), "requirements": profile.get("must_have"),
             "city": profile.get("city"), "cv": (profile.get("cv_text") or "")[:4000]}
     items = [{"id": j["id"], "title": j["title"], "company": j.get("company"), "city": j.get("city"),
               "hybrid": j.get("hybrid"), "summary": j.get("summary")} for j in jobs]
@@ -296,15 +309,16 @@ def main():
     ledger = []
     try:
         profiles = db.select("profiles", select="*", active="eq.true")
-        profiles = [p for p in profiles if p.get("roles")]
-        queries = build_queries(profiles)
+        roles_by_id = {r["id"]: r for r in db.select("roles", select="id,label,search_terms", active="eq.true")}
+        profiles = [p for p in profiles if profile_roles(p, roles_by_id)]
+        queries = build_queries(profiles, roles_by_id)
         stats["queries"] = len(queries)
         print(f"{len(profiles)} פרופילים, {len(queries)} חיפושים")
 
         found_all, found_by_query = [], {}
         for q in queries:
             try:
-                jobs, usage = search_jobs(q)
+                jobs, usage = search_jobs(q, queries[q]["terms"])
             except Exception as e:  # חיפוש אחד שנכשל לא מפיל את הריצה
                 print(f"  ! {q}: {e}")
                 continue
@@ -318,8 +332,8 @@ def main():
 
         for p in profiles:
             mine = set()
-            for q, users in queries.items():
-                if p["id"] in users:
+            for q, e in queries.items():
+                if p["id"] in e["users"]:
                     mine |= {ids[content_hash(j)] for j in found_by_query.get(q, []) if content_hash(j) in ids}
             n = match_for_profile(db, p, mine, ledger)
             stats["matches_new"] += n

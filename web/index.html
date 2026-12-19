@@ -43,6 +43,13 @@ ul{margin:6px 0 0;padding-inline-start:20px}
 #profile{display:grid;gap:12px;max-width:720px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink);font-size:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#rolePick{border:1px solid var(--line);border-radius:10px;padding:10px 14px}#rolePick legend{padding:0 6px;font-weight:bold}
+#rolePick details{border-bottom:1px solid var(--line);padding:6px 0}#rolePick details:last-child{border-bottom:0}
+#rolePick summary{color:var(--ink);font-weight:bold;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:15px;color:var(--ink)}
+.chips input{min-height:0;width:16px;height:16px;accent-color:var(--hot)}
+.chips label:has(input:checked){background:#fde7ef;border-color:var(--hot)}
 #toast{position:fixed;inset-inline:16px;bottom:16px;margin:auto;max-width:440px;background:var(--band);color:#fff;border-radius:8px;padding:10px 16px}
 </style>
 </head>
@@ -74,7 +81,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
       <label>טלפון<input name="phone" dir="ltr"></label>
       <label>עיר מגורים<input name="city"></label>
     </div>
-    <label>תפקידים מבוקשים (מופרדים בפסיק)<input name="roles" placeholder="מזכירה, מנהלת חשבונות, עוזרת אדמיניסטרטיבית"></label>
+    <fieldset id="rolePick"><legend>תפקידים מבוקשים <span class="meta" id="roleCount"></span></legend><div id="roleCats" class="meta">טוען תפקידים…</div></fieldset>
+    <label>תפקיד אחר שלא מופיע ברשימה (לא חובה, מופרד בפסיק)<input name="roles_other" placeholder="למשל: רכזת אירועים"></label>
     <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
     <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>
     <label>חברות שלא להציג (מופרדות בפסיק)<input name="exclude_companies"></label>

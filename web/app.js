@@ -142,7 +142,25 @@
   });
 
   // ---------- פרופיל ----------
-  const LISTS = ['roles', 'areas', 'exclude_companies'];
+  const LISTS = ['areas', 'exclude_companies'];
+  let ROLES = [];
+  async function loadRoles(selected) {
+    const { data, error } = await sb.from('roles').select('id,category,label').order('sort');
+    if (error) { $('roleCats').textContent = 'לא הצלחתי לטעון את רשימת התפקידים.'; return; }
+    ROLES = data || [];
+    const cats = [...new Set(ROLES.map((r) => r.category))];
+    $('roleCats').classList.remove('meta');
+    $('roleCats').innerHTML = cats.map((c) => {
+      const rs = ROLES.filter((r) => r.category === c);
+      const n = rs.filter((r) => selected.includes(r.id)).length;
+      return `<details${n ? ' open' : ''}><summary>${esc(c)}${n ? ' (' + n + ')' : ''}</summary><div class="chips">${rs.map((r) =>
+        `<label><input type="checkbox" value="${r.id}"${selected.includes(r.id) ? ' checked' : ''}>${esc(r.label)}</label>`).join('')}</div></details>`;
+    }).join('');
+    countRoles();
+  }
+  const pickedRoles = () => [...$('roleCats').querySelectorAll('input:checked')].map((x) => Number(x.value));
+  function countRoles() { const n = pickedRoles().length; $('roleCount').textContent = n ? `(נבחרו ${n})` : ''; }
+  $('roleCats').addEventListener('change', countRoles);
   async function loadProfile() {
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).single();
     if (!data) return;
@@ -150,9 +168,13 @@
     ['full_name', 'phone', 'city', 'must_have', 'cv_text', ...LISTS].forEach((k) => {
       f[k].value = LISTS.includes(k) ? (data[k] || []).join(', ') : data[k] || '';
     });
+    const ids = data.role_ids || [];
+    // פרופיל ישן שהוקלד כטקסט חופשי עובר לשדה "אחר"
+    f.roles_other.value = data.roles_other || (!ids.length && (data.roles || []).length ? data.roles.join(', ') : '');
+    loadRoles(ids);
     $('who').textContent = data.full_name ? 'שלום ' + data.full_name : user.email;
     showCv(data);
-    if (!(data.roles || []).length) { tab = 'profile'; toast('כדי להתחיל, למלא תפקידים ואזורים ולשמור.'); }
+    if (!(data.role_ids || []).length && !data.roles_other && !(data.roles || []).length) { tab = 'profile'; toast('כדי להתחיל, לבחור תפקידים ואזורים ולשמור.'); }
   }
   // ---------- קובץ קורות חיים ----------
   const PDFJS = new URL('vendor/', location.href).href;  // pdf.js 4.10.38, נכלל ב-repo
@@ -209,6 +231,11 @@
     const f = e.target, v = {};
     ['full_name', 'phone', 'city', 'must_have', 'cv_text'].forEach((k) => (v[k] = f[k].value.trim() || null));
     LISTS.forEach((k) => (v[k] = f[k].value.split(/[,،]/).map((x) => x.trim()).filter(Boolean)));
+    v.role_ids = pickedRoles();
+    v.roles_other = f.roles_other.value.trim() || null;
+    const other = (v.roles_other || '').split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+    v.roles = [...ROLES.filter((r) => v.role_ids.includes(r.id)).map((r) => r.label), ...other];
+    if (!v.roles.length) return toast('צריך לבחור לפחות תפקיד אחד, או לכתוב תפקיד אחר.');
     const { error } = await sb.from('profiles').update(v).eq('id', user.id);
     toast(error ? 'השמירה נכשלה: ' + error.message : 'הפרופיל נשמר. הסוכן ישתמש בו בסריקה הבאה.');
   };
