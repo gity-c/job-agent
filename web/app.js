@@ -36,7 +36,10 @@
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
     $('sendLink').disabled = false;
     $('loginMsg').hidden = false;
-    $('loginMsg').textContent = error ? 'לא הצלחתי לשלוח. אם עוד לא הוזמנת לפיילוט, לפנות לגיטי.' : 'נשלח קישור למייל. לפתוח אותו מהמחשב הזה.';
+    $('loginMsg').textContent = !error ? 'נשלח קישור למייל. לפתוח אותו מהמחשב הזה.'
+      : /rate|limit|seconds/i.test(error.message) ? 'נשלחו יותר מדי מיילים בזמן קצר. לנסות שוב בעוד כמה דקות.'
+      : /signups not allowed|not found|not allowed/i.test(error.message) ? 'המייל הזה עוד לא הוזמן לפיילוט. לפנות לגיטי.'
+      : 'לא הצלחתי לשלוח (' + error.message + ').';
   };
   $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
