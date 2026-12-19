@@ -56,9 +56,10 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
 <main class="wrap">
   <section id="login" hidden>
     <h2>כניסה</h2>
-    <p class="meta">נשלח אלייך קישור כניסה למייל. לא צריך סיסמה.</p>
     <label>כתובת המייל<input id="email" type="email" dir="ltr" autocomplete="email"></label>
-    <button class="go" id="sendLink">שלחי לי קישור כניסה</button>
+    <label>סיסמה<input id="password" type="password" dir="ltr" autocomplete="current-password"></label>
+    <button class="go" id="pwLogin">כניסה</button>
+    <button id="sendLink">אין לי סיסמה: שלחי לי קישור כניסה למייל</button>
     <p id="loginMsg" class="hint" hidden></p>
   </section>
 

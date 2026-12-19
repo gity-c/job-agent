@@ -41,6 +41,17 @@
       : /signups not allowed|not found|not allowed/i.test(error.message) ? 'המייל הזה עוד לא הוזמן לפיילוט. לפנות לגיטי.'
       : 'לא הצלחתי לשלוח (' + error.message + ').';
   };
+  $('pwLogin').onclick = async () => {
+    const email = $('email').value.trim(), password = $('password').value;
+    if (!email || !password) return;
+    $('pwLogin').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    $('pwLogin').disabled = false;
+    if (!error) return location.reload();
+    $('loginMsg').hidden = false;
+    $('loginMsg').textContent = /confirm/i.test(error.message) ? 'החשבון עוד לא אושר. לפנות לגיטי.'
+      : /invalid/i.test(error.message) ? 'המייל או הסיסמה לא נכונים.' : 'הכניסה נכשלה (' + error.message + ').';
+  };
   $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
   // ---------- נתונים ----------
