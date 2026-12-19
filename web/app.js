@@ -151,8 +151,59 @@
       f[k].value = LISTS.includes(k) ? (data[k] || []).join(', ') : data[k] || '';
     });
     $('who').textContent = data.full_name ? 'שלום ' + data.full_name : user.email;
+    showCv(data);
     if (!(data.roles || []).length) { tab = 'profile'; toast('כדי להתחיל, למלא תפקידים ואזורים ולשמור.'); }
   }
+  // ---------- קובץ קורות חיים ----------
+  const PDFJS = new URL('vendor/', location.href).href;  // pdf.js 4.10.38, נכלל ב-repo
+  const MAMMOTH = 'vendor/mammoth.browser.min.js';  // mammoth 1.8.0
+  const loadScript = (src) => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+
+  async function extractText(file) {
+    const buf = await file.arrayBuffer();
+    if (/\.pdf$/i.test(file.name)) {
+      const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+      const pdf = await pdfjs.getDocument({ data: buf }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const c = await (await pdf.getPage(i)).getTextContent();
+        pages.push(c.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join(''));
+      }
+      return pages.join('\n').replace(/[ \t]+/g, ' ').trim();
+    }
+    if (!window.mammoth) await loadScript(MAMMOTH);
+    return (await window.mammoth.extractRawText({ arrayBuffer: buf })).value.trim();
+  }
+
+  async function showCv(p) {
+    if (!p || !p.cv_file_path) return;
+    const { data } = await sb.storage.from('cvs').createSignedUrl(p.cv_file_path, 3600);
+    $('cvStatus').innerHTML = 'קובץ שמור: ' + (data ? `<a href="${esc(data.signedUrl)}" target="_blank" rel="noopener">${esc(p.cv_file_name)}</a>` : esc(p.cv_file_name));
+  }
+
+  $('cvFile').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return toast('הקובץ גדול מ-5MB.');
+    if (!/\.(pdf|docx)$/i.test(file.name)) return toast('אפשר להעלות PDF או Word (docx).');
+    $('cvStatus').textContent = 'מעלה…';
+    const path = `${user.id}/cv-${Date.now()}.${file.name.split('.').pop().toLowerCase()}`;
+    const up = await sb.storage.from('cvs').upload(path, file, { contentType: file.type || undefined });
+    if (up.error) { $('cvStatus').textContent = 'ההעלאה נכשלה: ' + up.error.message; return; }
+    const old = (await sb.from('profiles').select('cv_file_path').eq('id', user.id).single()).data;
+    let text = '';
+    try { text = await extractText(file); } catch (err) { console.error(err); }
+    const upd = { cv_file_path: path, cv_file_name: file.name };
+    if (text) { upd.cv_text = text; $('profile').cv_text.value = text; }
+    const { error } = await sb.from('profiles').update(upd).eq('id', user.id);
+    if (error) { $('cvStatus').textContent = 'השמירה נכשלה: ' + error.message; return; }
+    if (old && old.cv_file_path && old.cv_file_path !== path) sb.storage.from('cvs').remove([old.cv_file_path]);
+    await showCv(upd);
+    toast(text ? 'קורות החיים נשמרו והטקסט חולץ. כדאי לעבור על הטקסט ולתקן אם צריך.' : 'הקובץ נשמר, אבל לא הצלחתי לחלץ ממנו טקסט. אפשר להדביק את הטקסט ידנית.');
+    e.target.value = '';
+  };
+
   $('profile').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target, v = {};

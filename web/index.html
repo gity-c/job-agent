@@ -78,14 +78,16 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
     <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
     <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>
     <label>חברות שלא להציג (מופרדות בפסיק)<input name="exclude_companies"></label>
-    <label>קורות החיים שלי (להדביק כאן את הטקסט)<textarea name="cv_text" style="min-height:220px"></textarea></label>
+    <label>קובץ קורות חיים (PDF או Word, עד 5MB)<input id="cvFile" type="file" accept=".pdf,.docx"></label>
+    <p class="hint" id="cvStatus">עדיין לא הועלה קובץ.</p>
+    <label>הטקסט של קורות החיים (נמלא אוטומטית מהקובץ, אפשר לתקן. לפיו הסוכן מדרג משרות)<textarea name="cv_text" style="min-height:220px"></textarea></label>
     <button class="go">שמירה</button>
   </form>
 </main>
 <div id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
