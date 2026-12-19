@@ -167,7 +167,7 @@
   $('cvRolesEdit').onclick = () => { tab = 'profile'; draw(); $('rolePick').scrollIntoView({ behavior: 'smooth' }); };
   let ROLES = [];
   async function loadRoles(selected) {
-    const { data, error } = await sb.from('roles').select('id,category,label').order('sort');
+    const { data, error } = await sb.from('roles').select('id,category,label,search_terms').order('sort');
     if (error) { $('roleCats').textContent = 'לא הצלחתי לטעון את רשימת התפקידים.'; return; }
     ROLES = data || [];
     const cats = [...new Set(ROLES.map((r) => r.category))];
@@ -179,10 +179,52 @@
         `<label><input type="checkbox" value="${r.id}"${selected.includes(r.id) ? ' checked' : ''}>${esc(r.label)}</label>`).join('')}</div></details>`;
     }).join('');
     countRoles();
+    drawSuggest();
   }
+
+  // ---------- הצעות תפקידים לפי קורות החיים ----------
+  // אם הסוכן כבר הציע (roles_source='cv'), מציגים את ההצעות שלו. אחרת מציעים מיד לפי מונחי החיפוש שמופיעים בקורות החיים.
+  const compact = (t) => String(t || '').toLowerCase().replace(/[\s\-.\/_]+/g, '');
+  function localSuggest(cv) {
+    const text = compact(cv);
+    if (text.length < 40) return [];
+    return ROLES.map((r) => {
+      const terms = [r.label, ...(r.search_terms || [])].flatMap((t) => [t, t.replace(/\/(ית|ת|ה)\b/g, '$1'), t.replace(/\/(ית|ת|ה)\b/g, '')]);
+      const hits = new Set(terms.map(compact).filter((t) => t.length > 2 && text.includes(t))).size;
+      return { r, hits };
+    }).filter((x) => x.hits).sort((a, b) => b.hits - a.hits).slice(0, 5).map((x) => x.r.id);
+  }
+  function drawSuggest() {
+    const box = $('roleSuggest');
+    if (!ROLES.length) return;
+    const byAgent = profileData && profileData.roles_source === 'cv' && (profileData.role_ids || []).length;
+    const ids = byAgent ? profileData.role_ids : localSuggest($('profile').cv_text.value);
+    // כשעוד לא נבחר אף תפקיד, מסמנים את ההצעות מראש; היא יכולה להסיר
+    if (ids.length && !pickedRoles().length) ids.forEach((id) => { const m = $('roleCats').querySelector(`input[value="${id}"]`); if (m) { m.checked = true; m.closest('details').open = true; } });
+    countRoles();
+    const picked = new Set(pickedRoles());
+    box.hidden = !ids.length;
+    $('roleHelp').hidden = !!ids.length;
+    if (!ids.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<b>${byAgent ? 'הסוכן הציע לפי קורות החיים שלך:' : 'לפי קורות החיים שלך, אלה התפקידים שמתאימים:'}</b>
+      <div class="chips">${ids.map((id) => ROLES.find((r) => r.id === id)).filter(Boolean).map((r) =>
+        `<label><input type="checkbox" data-sug="${r.id}"${picked.has(r.id) ? ' checked' : ''}>${esc(r.label)}</label>`).join('')}</div>
+      <span class="meta" style="font-size:14px">אפשר לסמן ולהסיר, ולהוסיף תפקידים מהרשימה המלאה למטה.</span>`;
+  }
+  $('roleSuggest').addEventListener('change', (e) => {
+    const id = e.target.dataset.sug; if (!id) return;
+    const main = $('roleCats').querySelector(`input[value="${id}"]`);
+    if (main) { main.checked = e.target.checked; main.closest('details').open = true; }
+    countRoles();
+  });
+  $('profile').cv_text.addEventListener('change', drawSuggest);
   const pickedRoles = () => [...$('roleCats').querySelectorAll('input:checked')].map((x) => Number(x.value));
   function countRoles() { const n = pickedRoles().length; $('roleCount').textContent = n ? `(נבחרו ${n})` : ''; }
-  $('roleCats').addEventListener('change', countRoles);
+  $('roleCats').addEventListener('change', (e) => {
+    countRoles();
+    const s = $('roleSuggest').querySelector(`input[data-sug="${e.target.value}"]`);
+    if (s) s.checked = e.target.checked;
+  });
   async function loadProfile() {
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).single();
     if (!data) return;
@@ -241,7 +283,8 @@
     let text = '';
     try { text = await extractText(file); } catch (err) { console.error(err); }
     const upd = { cv_file_path: path, cv_file_name: file.name };
-    if (text) { upd.cv_text = text; $('profile').cv_text.value = text; }
+    if (text) { upd.cv_text = text; $('profile').cv_text.value = text; drawSuggest(); }
+    else $('cvTextBox').open = true;
     const { error } = await sb.from('profiles').update(upd).eq('id', user.id);
     if (error) { $('cvStatus').textContent = 'השמירה נכשלה: ' + error.message; return; }
     if (old && old.cv_file_path && old.cv_file_path !== path) sb.storage.from('cvs').remove([old.cv_file_path]);

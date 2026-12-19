@@ -56,9 +56,13 @@ ul{margin:6px 0 0;padding-inline-start:20px}
 #profile{display:grid;gap:14px;max-width:760px;padding-top:22px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink);font-size:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-#rolePick{border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:var(--card)}#rolePick legend{padding:0 6px;font-weight:700}
+.step{border:1px solid var(--line);border-radius:10px;padding:12px 18px 18px;background:var(--card);display:grid;gap:12px;margin:0}
+.step legend{padding:0 8px;font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.step legend>span:first-child{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#c90d54;color:#fff;font-size:15px}
+.suggest{border:2px solid var(--hot);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.suggest .chips label{border-color:var(--hot)}
 #rolePick details{border-bottom:1px solid var(--line);padding:6px 0}#rolePick details:last-child{border-bottom:0}
-#rolePick summary{color:var(--ink);font-weight:500;text-decoration:none}
+#rolePick summary,#cvTextBox summary{color:var(--ink);font-weight:500;text-decoration:none;display:list-item;min-height:0;padding-block:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chips label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:15px;color:var(--ink);min-height:40px}
 .chips input{min-height:0;width:18px;height:18px;accent-color:#c90d54}
@@ -99,19 +103,35 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--
   <form id="profile" hidden>
     <h2>הפרופיל שלי</h2>
     <p class="hint">לפי הפרטים האלה הסוכן מחפש ומדרג משרות. אפשר לעדכן בכל רגע, והשינוי ייכנס בסריקה הבאה.</p>
-    <div class="row">
-      <label>שם מלא<input name="full_name"></label>
-      <label>טלפון<input name="phone" dir="ltr"></label>
-      <label>עיר מגורים<input name="city"></label>
-    </div>
-    <fieldset id="rolePick"><legend>תפקידים מבוקשים <span class="meta" id="roleCount"></span></legend><p class="meta" style="margin:0 0 6px;font-size:14px">אפשר לדלג: אם העלית קורות חיים, הסוכן יציע תפקידים מתאימים ותוכלי לאשר או לשנות.</p><div id="roleCats" class="meta">טוען תפקידים…</div></fieldset>
-    <label>תפקיד אחר שלא מופיע ברשימה (לא חובה, מופרד בפסיק)<input name="roles_other" placeholder="למשל: רכזת אירועים"></label>
-    <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
-    <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>
-    <label>חברות שלא להציג (מופרדות בפסיק)<input name="exclude_companies"></label>
-    <label>קובץ קורות חיים (PDF או Word, עד 5MB)<input id="cvFile" type="file" accept=".pdf,.docx"></label>
-    <p class="hint" id="cvStatus">עדיין לא הועלה קובץ.</p>
-    <label>הטקסט של קורות החיים (נמלא אוטומטית מהקובץ, אפשר לתקן. לפיו הסוכן מדרג משרות)<textarea name="cv_text" style="min-height:220px"></textarea></label>
+
+    <fieldset class="step"><legend><span>1</span>פרטים אישיים</legend>
+      <div class="row">
+        <label>שם מלא<input name="full_name" autocomplete="name"></label>
+        <label>טלפון<input name="phone" dir="ltr" autocomplete="tel"></label>
+        <label>עיר מגורים<input name="city"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>2</span>קורות חיים</legend>
+      <label>קובץ קורות חיים (PDF או Word, עד 5MB)<input id="cvFile" type="file" accept=".pdf,.docx"></label>
+      <p class="hint" id="cvStatus">עדיין לא הועלה קובץ.</p>
+      <details id="cvTextBox"><summary>הטקסט שחולץ מקורות החיים (לפיו הסוכן מדרג משרות, אפשר לתקן)</summary>
+        <textarea name="cv_text" aria-label="הטקסט של קורות החיים" style="min-height:220px;margin-top:8px"></textarea>
+      </details>
+    </fieldset>
+
+    <fieldset class="step" id="rolePick"><legend><span>3</span>תפקידים מבוקשים <span class="meta" id="roleCount"></span></legend>
+      <div id="roleSuggest" class="suggest" hidden></div>
+      <p class="meta" id="roleHelp" style="margin:0 0 6px;font-size:14px">אחרי העלאת קורות החיים יופיעו כאן תפקידים מוצעים. אפשר גם לבחור מהרשימה.</p>
+      <div id="roleCats" class="meta">טוען תפקידים…</div>
+      <label style="margin-top:10px">תפקיד אחר שלא מופיע ברשימה (לא חובה, מופרד בפסיק)<input name="roles_other" placeholder="למשל: רכזת אירועים"></label>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>4</span>העדפות חיפוש</legend>
+      <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
+      <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>
+      <label>חברות שלא להציג (מופרדות בפסיק)<input name="exclude_companies"></label>
+    </fieldset>
     <button class="go">שמירה</button>
   </form>
 </main>
