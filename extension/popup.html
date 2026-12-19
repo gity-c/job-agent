@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>עוזרת הגשה</title>
+<style>
+  :root { --brand:#c90d54; --ink:#10182e; --mute:#5a6480; --line:#d3d8e6; --bg:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; width:360px; font:14px/1.5 Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0b1f4b; color:#fff; padding:12px 14px; }
+  header h1 { margin:0; font-size:17px; }
+  header p { margin:2px 0 0; font-size:12px; color:#c9d3ee; }
+  nav { display:flex; border-bottom:1px solid var(--line); }
+  nav button { flex:1; background:none; border:0; padding:10px 4px; cursor:pointer; font:inherit; color:var(--mute); border-bottom:3px solid transparent; }
+  nav button[aria-selected=true] { color:var(--ink); border-bottom-color:var(--brand); font-weight:bold; }
+  section { padding:14px; display:grid; gap:10px; }
+  section[hidden] { display:none; }
+  label { display:grid; gap:3px; font-size:12px; color:var(--mute); }
+  input, textarea { font:inherit; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px 9px; width:100%; }
+  textarea { min-height:70px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  button.go { background:var(--brand); color:#fff; border:0; border-radius:6px; padding:10px; font:inherit; font-weight:bold; cursor:pointer; }
+  button.sec { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:9px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { border-radius:6px; padding:8px 10px; background:#f3f5fa; font-size:13px; white-space:pre-line; }
+  .status.ok { background:#e8f6ee; }
+  .status.warn { background:#fff1d6; }
+  .note { font-size:12px; color:var(--mute); margin:0; }
+  ul { margin:0; padding:0; list-style:none; display:grid; gap:6px; max-height:260px; overflow:auto; }
+  li { border:1px solid var(--line); border-radius:6px; padding:7px 9px; font-size:12px; }
+  li a { color:var(--ink); font-weight:bold; text-decoration:none; }
+  li span { color:var(--mute); display:block; }
+  .actions { display:flex; gap:8px; }
+  .actions button { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>עוזרת הגשה</h1>
+  <p>ממלאת את הטופס. את בודקת ושולחת.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="fill" aria-selected="true">הגשה</button>
+  <button role="tab" data-tab="profile" aria-selected="false">הפרטים שלי</button>
+  <button role="tab" data-tab="log" aria-selected="false">ההגשות שלי</button>
+</nav>
+
+<section id="tab-fill">
+  <button class="go" id="fillBtn">מלאי את הטופס בדף הזה</button>
+  <div class="status" id="fillStatus">פתחי את דף ההגשה של המשרה ולחצי על הכפתור.</div>
+  <p class="note">לפני ששולחים: לבדוק שכל השדות נכונים ושקורות החיים צורפו. התוסף לא שולח לבד.</p>
+  <button class="sec" id="markBtn">שלחתי, לרשום את ההגשה</button>
+</section>
+
+<section id="tab-profile" hidden>
+  <div class="row">
+    <label>שם פרטי<input id="firstName" autocomplete="given-name"></label>
+    <label>שם משפחה<input id="lastName" autocomplete="family-name"></label>
+  </div>
+  <label>מייל<input id="email" type="email" dir="ltr" autocomplete="email"></label>
+  <div class="row">
+    <label>טלפון נייד<input id="phone" type="tel" dir="ltr" autocomplete="tel"></label>
+    <label>עיר מגורים<input id="city" autocomplete="address-level2"></label>
+  </div>
+  <label>נוסח פנייה קצר (לשדות "הודעה" או "הערות")<textarea id="cover" placeholder="שלום, אשמח להגיש מועמדות למשרה. מצורפים קורות החיים שלי. תודה!"></textarea></label>
+  <label>קובץ קורות חיים (PDF או Word)<input id="cvFile" type="file" accept=".pdf,.doc,.docx"></label>
+  <div class="status" id="cvStatus">עדיין לא נשמר קובץ.</div>
+  <button class="go" id="saveBtn">שמירה</button>
+  <p class="note">הפרטים והקובץ נשמרים רק במחשב הזה, בתוך הדפדפן. הם לא נשלחים לשום מקום.</p>
+</section>
+
+<section id="tab-log" hidden>
+  <ul id="logList"></ul>
+  <div class="actions">
+    <button class="sec" id="exportBtn">ייצוא לאקסל</button>
+    <button class="sec" id="clearBtn">ניקוי הרשימה</button>
+  </div>
+</section>
+
+<script src="popup.js"></script>
+</body>
+</html>

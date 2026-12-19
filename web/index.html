@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>לוח המשרות שלי</title>
+<style>
+:root{--bg:#fff;--ink:#10182e;--mute:#505a75;--line:#d3d8e6;--card:#fff;--band:#0b1f4b;--hot:#c90d54;--warn:#fff1d6;--soft:#f3f5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
+h1,h2,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;min-height:42px;padding:8px 12px}
+button{cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:bold}
+textarea{width:100%;min-height:90px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1000px;margin:auto;padding-inline:16px}
+[hidden]{display:none!important}
+header{background:var(--band);color:#fff;padding-top:24px}
+header h1{font-size:30px}
+header .sub{color:#c9d3ee;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header .sub button{background:transparent;color:#fff;border-color:#6d7fb5;min-height:34px;padding:4px 10px}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+#tabs button{background:transparent;border:0;border-radius:8px 8px 0 0;color:#fff;padding:8px 14px;text-align:start}
+#tabs b{display:block;font-size:24px;line-height:1.1}
+#tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+main{padding-block:18px 60px}
+#list{display:grid;gap:14px}
+article{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:9px}
+article h2{font-size:20px}
+.top{display:flex;gap:10px 16px;justify-content:space-between;flex-wrap:wrap;align-items:start}
+.meta{color:var(--mute)}
+.lvl{font-weight:bold;font-size:14px;border:2px solid currentColor;border-radius:6px;padding:2px 10px;white-space:nowrap}
+.lvl.high{color:var(--hot)}.lvl.low{color:var(--mute);border-style:dashed}
+.src,.act{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.note{display:flex;gap:8px;flex-wrap:wrap}.note input{flex:1 1 240px}
+.hint{background:var(--soft);border-radius:6px;padding:8px 12px;font-size:14px}
+.warn{background:var(--warn);border-radius:6px;padding:8px 12px}
+details summary{cursor:pointer;color:var(--mute)}
+ul{margin:6px 0 0;padding-inline-start:20px}
+.empty{color:var(--mute);padding:30px 0}
+#login{max-width:420px;margin:60px auto;display:grid;gap:12px}
+#profile{display:grid;gap:12px;max-width:720px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink);font-size:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#toast{position:fixed;inset-inline:16px;bottom:16px;margin:auto;max-width:440px;background:var(--band);color:#fff;border-radius:8px;padding:10px 16px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>לוח המשרות שלי</h1>
+  <div class="sub"><span id="who">טוען…</span><button id="logout" hidden>יציאה</button></div>
+  <div id="tabs"></div>
+</div></header>
+
+<main class="wrap">
+  <section id="login" hidden>
+    <h2>כניסה</h2>
+    <p class="meta">נשלח אלייך קישור כניסה למייל. לא צריך סיסמה.</p>
+    <label>כתובת המייל<input id="email" type="email" dir="ltr" autocomplete="email"></label>
+    <button class="go" id="sendLink">שלחי לי קישור כניסה</button>
+    <p id="loginMsg" class="hint" hidden></p>
+  </section>
+
+  <div id="list"></div>
+  <p class="empty" id="empty" hidden></p>
+
+  <form id="profile" hidden>
+    <h2>הפרופיל שלי</h2>
+    <p class="hint">לפי הפרטים האלה הסוכן מחפש ומדרג משרות. אפשר לעדכן בכל רגע, והשינוי ייכנס בסריקה הבאה.</p>
+    <div class="row">
+      <label>שם מלא<input name="full_name"></label>
+      <label>טלפון<input name="phone" dir="ltr"></label>
+      <label>עיר מגורים<input name="city"></label>
+    </div>
+    <label>תפקידים מבוקשים (מופרדים בפסיק)<input name="roles" placeholder="מזכירה, מנהלת חשבונות, עוזרת אדמיניסטרטיבית"></label>
+    <label>אזורים (מופרדים בפסיק)<input name="areas" placeholder="ירושלים, בית שמש"></label>
+    <label>דרישות חשובות לי<textarea name="must_have" placeholder="למשל: משרה חלקית עד 14:00, סביבת עבודה מותאמת, עד 40 דקות נסיעה"></textarea></label>
+    <label>חברות שלא להציג (מופרדות בפסיק)<input name="exclude_companies"></label>
+    <label>קורות החיים שלי (להדביק כאן את הטקסט)<textarea name="cv_text" style="min-height:220px"></textarea></label>
+    <button class="go">שמירה</button>
+  </form>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>

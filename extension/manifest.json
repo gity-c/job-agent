@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "עוזרת הגשה – פיילוט",
+  "description": "ממלאת טפסי הגשה למשרות בפרטים שלך ומצרפת את קורות החיים. השליחה תמיד נשארת בידיים שלך.",
+  "version": "0.1.0",
+  "action": { "default_popup": "popup.html", "default_title": "עוזרת הגשה" },
+  "permissions": ["storage", "activeTab", "scripting"]
+}

@@ -1,0 +1,40 @@
+name: סריקת משרות
+
+on:
+  schedule:
+    # הזמנים ב-UTC. ישראל בחורף = UTC+2, בקיץ = UTC+3 (הסריקה זזה בשעה בקיץ).
+    # ראשון–חמישי: 07:00, 10:00, 13:00, 16:00, 19:00 (שעון חורף)
+    - cron: "0 5,8,11,14,17 * * 0-4"
+    # שישי: 07:00, 10:00 בלבד
+    - cron: "0 5,8 * * 5"
+    # מוצאי שבת: 21:00
+    - cron: "0 19 * * 6"
+  workflow_dispatch:   # הרצה ידנית מלשונית Actions
+    inputs:
+      close_check:
+        description: "לבדוק גם משרות שירדו מהאוויר"
+        type: boolean
+        default: false
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r agent/requirements.txt
+      - name: Run scan
+        working-directory: agent
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORCE_CLOSE_CHECK: ${{ inputs.close_check && '1' || '' }}
+        run: python scan.py
